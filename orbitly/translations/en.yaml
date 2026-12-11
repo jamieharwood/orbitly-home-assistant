@@ -1,0 +1,47 @@
+---
+configuration:
+  refresh_interval_minutes:
+    name: Refresh interval (minutes)
+    description: >-
+      How often Orbitly recomputes the sky and this App publishes MQTT updates.
+      Intervals of 60 minutes or more are rounded down to a whole number of hours
+      so they match Orbitly's scheduler. Shorter intervals still use the minute
+      value you set.
+  latitude:
+    name: Latitude
+    description: >-
+      Observer latitude in decimal degrees. South is negative. This is used for
+      moonrise and moonset on the dashboard. Leave blank to keep Orbitly's
+      default near Greenwich.
+  longitude:
+    name: Longitude
+    description: >-
+      Observer longitude in decimal degrees. West is negative. This is used for
+      moonrise and moonset on the dashboard.
+  timezone:
+    name: Timezone
+    description: >-
+      IANA timezone for the App container clock, for example Europe/London.
+      Sky-event dates published by Orbitly are counted in UTC.
+  mongodb_uri:
+    name: MongoDB URI
+    description: >-
+      Optional. When set, Orbitly stores history so the dashboard charts have
+      something to draw. Leave blank to run without MongoDB. The dashboard and
+      MQTT entities still work, and the history charts stay empty.
+  mqtt_host:
+    name: MQTT host override
+    description: >-
+      Optional. Leave blank to use the Mosquitto broker from the Home Assistant
+      Supervisor. Set a hostname to publish MQTT Discovery to a different broker.
+  mqtt_port:
+    name: MQTT port override
+    description: >-
+      Broker port used with the MQTT host override. Ignored when the host override
+      is blank.
+  mqtt_username:
+    name: MQTT username override
+    description: Username for the MQTT host override.
+  mqtt_password:
+    name: MQTT password override
+    description: Password for the MQTT host override.

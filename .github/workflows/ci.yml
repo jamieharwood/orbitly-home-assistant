@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install nginx
+        run: sudo apt-get update && sudo apt-get install -y nginx
+      - name: Unit tests
+        working-directory: orbitly
+        run: python -m unittest discover -s tests -v
+      - name: Nginx configuration
+        working-directory: orbitly
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from bridge.ingress_rewrite import render_nginx_config
+          Path("/tmp/orbitly-nginx.conf").write_text(render_nginx_config(), encoding="utf-8")
+          PY
+          nginx -t -c /tmp/orbitly-nginx.conf
+      - name: App manifest
+        run: |
+          python -m pip install --user pyyaml
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+          repo = yaml.safe_load(Path("repository.yaml").read_text())
+          config = yaml.safe_load(Path("orbitly/config.yaml").read_text())
+          assert repo["name"] == "Orbitly Home Assistant Apps"
+          assert repo["url"] == "https://github.com/jamieharwood/orbitly-home-assistant"  # // pragma: allowlist secret
+          assert repo["maintainer"] == "Jamie Harwood"
+          assert config["slug"] == "orbitly"
+          assert config["ingress"] is True
+          assert config["panel_title"] == "Orbitly"
+          assert config["panel_icon"] == "mdi:orbit"
+          assert config["services"] == ["mqtt:want"]
+          assert set(config["arch"]) == {"amd64", "aarch64"}
+          for key in (
+              "refresh_interval_minutes",
+              "latitude",
+              "longitude",
+              "timezone",
+              "mongodb_uri",
+              "mqtt_host",
+              "mqtt_port",
+              "mqtt_username",
+              "mqtt_password",
+          ):
+              assert key in config["options"]
+              assert key in config["schema"]
+          PY
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the App image
+        uses: docker/build-push-action@v6
+        with:
+          context: orbitly
+          file: orbitly/Dockerfile
+          push: false
+          load: false
+          platforms: linux/amd64

@@ -1,0 +1,283 @@
+# Orbitly Home Assistant App — Example Automations & Scenes
+# https://getorbitly.app
+#
+# These ready-to-use examples pair with the native MQTT Discovery entities
+# published by the Orbitly Home Assistant App (almost live space and sky data).
+#
+# Before pasting into your Home Assistant configuration:
+# 1. Replace placeholder entities (`notify.mobile_app_your_phone`,
+#    `light.living_room_accent`, `light.porch_light`, `light.garden_lights`)
+#    with your own devices.
+# 2. Orbitly entity IDs below are the ones MQTT Discovery creates. Placeholder
+#    lights and the notify service still need to be your own devices.
+# 3. Copy the `scene:` entries into `scenes.yaml` and the `automation:` entries
+#    into `automations.yaml` (or create them in the UI via YAML mode).
+
+# =============================================================================
+# SCENES (add to scenes.yaml)
+# =============================================================================
+scene:
+  - id: orbitly_full_moon_ambience
+    name: "Orbitly: Full Moon Ambience"
+    icon: mdi:moon-full
+    entities:
+      light.living_room_accent:
+        state: "on"
+        brightness_pct: 45
+        color_temp_kelvin: 5200
+
+  - id: orbitly_aurora_alert_glow
+    name: "Orbitly: Aurora Alert Glow"
+    icon: mdi:aurora
+    entities:
+      light.living_room_accent:
+        state: "on"
+        brightness_pct: 70
+        rgb_color: [32, 224, 140]
+
+  - id: orbitly_dark_sky_stargazing
+    name: "Orbitly: Dark-Sky Stargazing"
+    icon: mdi:weather-night
+    entities:
+      light.porch_light:
+        state: "off"
+      light.garden_lights:
+        state: "off"
+      light.living_room_accent:
+        state: "on"
+        brightness_pct: 15
+        rgb_color: [255, 110, 40]
+
+# =============================================================================
+# AUTOMATIONS (add to automations.yaml)
+# =============================================================================
+automation:
+  # ---------------------------------------------------------------------------
+  # 1. Geomagnetic Storm Alert & Colour Light Cue (Kp >= 5)
+  #    Sends a phone alert when geomagnetic activity reaches storm level
+  #    and shifts an accent bulb to an aurora green glow during waking hours.
+  # ---------------------------------------------------------------------------
+  - id: orbitly_geomagnetic_storm_alert
+    alias: "Orbitly: Geomagnetic Storm Alert & Light Cue"
+    description: >-
+      Notify and set an aurora-green light cue when the Orbitly geomagnetic
+      storm binary sensor turns on (Kp >= 5).
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.orbitly_geomagnetic_storm
+        to: "on"
+    conditions: []
+    actions:
+      - action: notify.mobile_app_your_phone
+        data:
+          title: "Geomagnetic storm active (Kp {{ states('sensor.orbitly_aurora_kp_index') }})"
+          message: >-
+            Orbitly reports geomagnetic storm conditions at Kp
+            {{ states('sensor.orbitly_aurora_kp_index') }}. Worth checking
+            the northern horizon if skies are clear.
+          data:
+            tag: orbitly-geomagnetic-storm
+            url: "https://getorbitly.app"
+      - if:
+          - condition: time
+            after: "18:00:00"
+            before: "23:30:00"
+        then:
+          - action: scene.turn_on
+            target:
+              entity_id: scene.orbitly_aurora_alert_glow
+
+  # ---------------------------------------------------------------------------
+  # 2. Meteor Shower Peak Night Lighting & Viewing Alert
+  #    On peak night, alerts you with the shower name, ZHR, and moon
+  #    illumination %, then switches outdoor lights off for dark-sky viewing.
+  # ---------------------------------------------------------------------------
+  - id: orbitly_meteor_shower_peak_night
+    alias: "Orbitly: Meteor Shower Peak Night"
+    description: >-
+      Evening heads-up and dark-sky lighting mode on the peak night of a
+      meteor shower.
+    mode: single
+    triggers:
+      - trigger: time
+        at: "20:30:00"
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.orbitly_meteor_shower_peak_today
+        state: "on"
+    actions:
+      - variables:
+          shower_name: "{{ states('sensor.orbitly_next_meteor_shower') }}"
+          zhr: "{{ state_attr('sensor.orbitly_next_meteor_shower', 'zhr') | default('unknown') }}"
+          moon_lit: "{{ state_attr('sensor.orbitly_next_meteor_shower', 'moon_lit_percent') | default(states('sensor.orbitly_moon_illumination')) }}"
+          sky_note: >-
+            {% if moon_lit | float(50) <= 35 %}
+              Dark-sky conditions look favourable with low moonlight.
+            {% else %}
+              Expect brighter skies from moonlight tonight.
+            {% endif %}
+      - action: notify.mobile_app_your_phone
+        data:
+          title: "Meteor shower peak tonight: {{ shower_name }}"
+          message: >-
+            {{ shower_name }} peaks tonight (ZHR {{ zhr }}, moon {{ moon_lit }}%
+            lit). {{ sky_note }} Outdoor lights are switching to stargazing mode.
+          data:
+            tag: orbitly-meteor-shower
+            url: "https://getorbitly.app"
+      - action: scene.turn_on
+        target:
+          entity_id: scene.orbitly_dark_sky_stargazing
+
+  # ---------------------------------------------------------------------------
+  # 3. Eclipse Heads-Up (3-Day Advance Warning + Day-Of Reminder)
+  #    Gives you 3 days' notice before a solar or lunar eclipse, plus a
+  #    morning reminder on the day itself.
+  # ---------------------------------------------------------------------------
+  - id: orbitly_eclipse_heads_up
+    alias: "Orbitly: Eclipse Heads-Up"
+    description: >-
+      Send an advance reminder 3 days before an eclipse and another on the
+      morning of the eclipse.
+    mode: single
+    triggers:
+      - trigger: time
+        at: "09:00:00"
+        id: morning_check
+      - trigger: state
+        entity_id: binary_sensor.orbitly_eclipse_today
+        to: "on"
+        id: eclipse_day
+    conditions:
+      - condition: or
+        conditions:
+          - condition: and
+            conditions:
+              - condition: trigger
+                id: morning_check
+              - condition: numeric_state
+                entity_id: sensor.orbitly_days_until_next_eclipse
+                below: 4
+                above: 2
+          - condition: trigger
+            id: eclipse_day
+    actions:
+      - variables:
+          eclipse_name: "{{ states('sensor.orbitly_next_eclipse') }}"
+          eclipse_kind: "{{ state_attr('sensor.orbitly_next_eclipse', 'kind') | default('eclipse') }}"
+          eclipse_date: "{{ state_attr('sensor.orbitly_next_eclipse', 'date') | default('soon') }}"
+          eclipse_detail: "{{ state_attr('sensor.orbitly_next_eclipse', 'detail') | default('') }}"
+          is_today: "{{ trigger.id == 'eclipse_day' }}"
+      - action: notify.mobile_app_your_phone
+        data:
+          title: >-
+            {% if is_today %}
+              Eclipse today: {{ eclipse_name }}
+            {% else %}
+              Eclipse in 3 days: {{ eclipse_name }}
+            {% endif %}
+          message: >-
+            {{ eclipse_name }} ({{ eclipse_kind | replace('_', ' ') }}) on
+            {{ eclipse_date }}. {{ eclipse_detail }}
+          data:
+            tag: orbitly-eclipse
+            url: "https://getorbitly.app"
+
+  # ---------------------------------------------------------------------------
+  # 4. Full Moon Evening Scene & Notification
+  #    Activates silvery evening lighting on full moon night and sends a
+  #    short note with the current illumination percentage.
+  #    Tip: you can also trigger directly from `event.orbitly_full_moon`.
+  # ---------------------------------------------------------------------------
+  - id: orbitly_full_moon_evening
+    alias: "Orbitly: Full Moon Evening Scene"
+    description: >-
+      Set cool silvery ambience in the evening when Orbitly reports a full
+      moon today.
+    mode: single
+    triggers:
+      - trigger: time
+        at: "20:00:00"
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.orbitly_full_moon_today
+        state: "on"
+    actions:
+      - action: scene.turn_on
+        target:
+          entity_id: scene.orbitly_full_moon_ambience
+      - action: notify.mobile_app_your_phone
+        data:
+          title: "Full moon tonight"
+          message: >-
+            Moon illumination is {{ states('sensor.orbitly_moon_illumination') }}%
+            ({{ states('sensor.orbitly_moon_phase') }}). Full Moon Ambience is on.
+          data:
+            tag: orbitly-full-moon
+            url: "https://getorbitly.app"
+
+  # ---------------------------------------------------------------------------
+  # 5. People in Space Crew-Change Alert
+  #    Fires whenever the number of astronauts in orbit changes, skipping
+  #    startup or unavailable transitions.
+  # ---------------------------------------------------------------------------
+  - id: orbitly_people_in_space_change
+    alias: "Orbitly: People in Space Changed"
+    description: >-
+      Send a quick note whenever the total number of people in space changes.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.orbitly_people_in_space
+        not_from:
+          - "unknown"
+          - "unavailable"
+        not_to:
+          - "unknown"
+          - "unavailable"
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.from_state.state != trigger.to_state.state }}"
+    actions:
+      - action: notify.mobile_app_your_phone
+        data:
+          title: "People in space: {{ trigger.to_state.state }}"
+          message: >-
+            Orbitly's almost live headcount changed from
+            {{ trigger.from_state.state }} to {{ trigger.to_state.state }}.
+          data:
+            tag: orbitly-people-in-space
+            url: "https://getorbitly.app"
+
+  # ---------------------------------------------------------------------------
+  # 6. Event-Entity Example: Solar or Lunar Eclipse Trigger
+  #    Shows how to trigger directly from Orbitly's deduplicated MQTT event
+  #    entities (`solar_eclipse`, `lunar_eclipse`, `meteor_shower_peak`,
+  #    `full_moon`, `geomagnetic_storm`).
+  # ---------------------------------------------------------------------------
+  - id: orbitly_event_entity_eclipse
+    alias: "Orbitly: Eclipse Event Trigger"
+    description: >-
+      Example using Orbitly's native Home Assistant event entities for solar
+      and lunar eclipses.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id:
+          - event.orbitly_solar_eclipse
+          - event.orbitly_lunar_eclipse
+        not_from:
+          - "unknown"
+          - "unavailable"
+    conditions: []
+    actions:
+      - action: notify.mobile_app_your_phone
+        data:
+          title: "Orbitly sky event: {{ states('sensor.orbitly_next_eclipse') }}"
+          message: >-
+            {{ state_attr(trigger.entity_id, 'event_type') | default('eclipse') | replace('_', ' ') | title }}
+            detected by Orbitly. Check the Orbitly sidebar panel for details.
+          data:
+            tag: orbitly-event-eclipse
+            url: "https://getorbitly.app"
