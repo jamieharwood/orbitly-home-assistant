@@ -1,0 +1,175 @@
+# =============================================================================
+# Orbitly Sections dashboard
+# https://getorbitly.app
+#
+# A built-in Sections view. Every card ships with Home Assistant. No custom
+# HACS frontend cards are required. Paste this into a Sections dashboard
+# (Edit dashboard > Add section > Show code editor) or as a grid card.
+#
+# Entity IDs match the Orbitly MQTT Discovery device.
+# =============================================================================
+type: grid
+cards:
+  - type: heading
+    heading: ORBITLY
+    heading_style: title
+    icon: mdi:orbit
+    badges:
+      - type: entity
+        entity: sensor.orbitly_aurora_kp_index
+        icon: mdi:aurora
+        show_state: true
+      - type: entity
+        entity: sensor.orbitly_next_sky_event
+        icon: mdi:calendar-star
+        show_state: true
+      - type: entity
+        entity: binary_sensor.orbitly_geomagnetic_storm
+        icon: mdi:alert-outline
+        color: red
+
+  - type: conditional
+    conditions:
+      - condition: or
+        conditions:
+          - condition: state
+            entity: binary_sensor.orbitly_geomagnetic_storm
+            state: "on"
+          - condition: state
+            entity: binary_sensor.orbitly_full_moon_today
+            state: "on"
+          - condition: state
+            entity: binary_sensor.orbitly_meteor_shower_peak_today
+            state: "on"
+          - condition: state
+            entity: binary_sensor.orbitly_eclipse_today
+            state: "on"
+    card:
+      type: markdown
+      content: |
+        {% set ns = namespace(a=[]) %}
+        {% if is_state('binary_sensor.orbitly_geomagnetic_storm','on') %}{% set ns.a = ns.a + ['🌌 GEOMAGNETIC STORM'] %}{% endif %}
+        {% if is_state('binary_sensor.orbitly_full_moon_today','on') %}{% set ns.a = ns.a + ['🌕 FULL MOON TONIGHT'] %}{% endif %}
+        {% if is_state('binary_sensor.orbitly_meteor_shower_peak_today','on') %}{% set ns.a = ns.a + ['☄️ ' ~ states('sensor.orbitly_next_meteor_shower') | upper ~ ' PEAK TONIGHT'] %}{% endif %}
+        {% if is_state('binary_sensor.orbitly_eclipse_today','on') %}{% set ns.a = ns.a + ['🌑 ECLIPSE TODAY'] %}{% endif %}
+        ### {{ ns.a | join(' · ') }}
+      grid_options:
+        columns: 12
+
+  - type: markdown
+    content: |
+      {% set phase = states('sensor.orbitly_moon_phase') %}
+      {% set emoji = {'New Moon':'🌑','Waxing Crescent':'🌒','First Quarter':'🌓','Waxing Gibbous':'🌔','Full Moon':'🌕','Waning Gibbous':'🌖','Last Quarter':'🌗','Third Quarter':'🌗','Waning Crescent':'🌘'}.get(phase, '🌙') %}
+      {% set full = states('sensor.orbitly_next_full_moon') | as_datetime | as_local %}
+      {% set new = states('sensor.orbitly_next_new_moon') | as_datetime | as_local %}
+      {% set mdate = state_attr('sensor.orbitly_next_meteor_shower','date') | as_datetime | as_local %}
+      {% set edate = state_attr('sensor.orbitly_next_eclipse','date') | as_datetime | as_local %}
+      {% set illum = states('sensor.orbitly_moon_illumination') | int(0) %}
+      {% set filled = (illum / 10) | round(0) | int %}
+      # {{ emoji }} {{ phase | upper }}
+
+      **{{ illum }}%** illuminated · {{ '▰' * filled }}{{ '▱' * (10 - filled) }} · {{ states('sensor.orbitly_moon_age') }} days old
+
+      ---
+
+      🌕 **Full moon** · {{ full.strftime('%-d %b') }} · in {{ states('sensor.orbitly_days_until_full_moon') }} days  
+      🌑 **New moon** · {{ new.strftime('%-d %b') }}  
+      ☄️ **{{ states('sensor.orbitly_next_meteor_shower') }}** · {{ mdate.strftime('%-d %b') }} · in {{ states('sensor.orbitly_days_until_next_meteor_shower') }} days  
+      *{{ state_attr('sensor.orbitly_next_meteor_shower','detail') }}*  
+      🌑 **{{ states('sensor.orbitly_next_eclipse') }}** · {{ edate.strftime('%-d %b %Y') }} · in {{ states('sensor.orbitly_days_until_next_eclipse') }} days
+    grid_options:
+      columns: 12
+
+  - type: gauge
+    entity: sensor.orbitly_moon_illumination
+    name: MOON LIT
+    min: 0
+    max: 100
+    needle: true
+    segments:
+      - from: 0
+        color: "#6b6b6b"
+      - from: 25
+        color: "#b0b0b0"
+      - from: 75
+        color: "#ffffff"
+    grid_options:
+      columns: 6
+
+  - type: gauge
+    entity: sensor.orbitly_aurora_kp_index
+    name: AURORA KP
+    min: 0
+    max: 9
+    needle: true
+    segments:
+      - from: 0
+        color: "#6b6b6b"
+      - from: 5
+        color: "#c8c8c8"
+      - from: 7
+        color: "#ffffff"
+    grid_options:
+      columns: 6
+
+  - type: tile
+    entity: sensor.orbitly_moon_phase
+    name: MOON PHASE
+    icon: mdi:moon-waxing-crescent
+    grid_options:
+      columns: 6
+
+  - type: tile
+    entity: sensor.orbitly_days_until_full_moon
+    name: FULL MOON IN
+    icon: mdi:moon-full
+    grid_options:
+      columns: 6
+
+  - type: tile
+    entity: sensor.orbitly_next_meteor_shower
+    name: NEXT METEOR SHOWER
+    icon: mdi:meteor
+    state_content:
+      - state
+      - days_from_today
+    grid_options:
+      columns: 6
+
+  - type: tile
+    entity: sensor.orbitly_next_eclipse
+    name: NEXT ECLIPSE
+    icon: mdi:brightness-3
+    state_content:
+      - state
+      - days_from_today
+    grid_options:
+      columns: 6
+
+  - type: tile
+    entity: sensor.orbitly_people_in_space
+    name: PEOPLE IN SPACE
+    icon: mdi:account-group
+    grid_options:
+      columns: 6
+
+  - type: tile
+    entity: sensor.orbitly_iss_crew
+    name: ISS CREW
+    icon: mdi:space-station
+    grid_options:
+      columns: 6
+
+  - type: tile
+    entity: sensor.orbitly_iss_altitude
+    name: ISS ALTITUDE
+    icon: mdi:orbit-variant
+    grid_options:
+      columns: 6
+
+  - type: tile
+    entity: sensor.orbitly_starlink_satellites
+    name: STARLINK SATELLITES
+    icon: mdi:satellite-uplink
+    grid_options:
+      columns: 6

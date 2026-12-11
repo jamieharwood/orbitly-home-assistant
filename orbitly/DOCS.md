@@ -32,7 +32,7 @@ When the App is running, **Orbitly** is in the sidebar for every dashboard user.
 | Latitude | Decimal degrees, south negative. Used for moonrise and moonset. Blank keeps Orbitly's default near Greenwich. |
 | Longitude | Decimal degrees, west negative. Used for moonrise and moonset. |
 | Timezone | IANA name for the container clock, for example `Europe/London`. An unknown name falls back to UTC. Sky-event "today" follows Orbitly, which counts those dates in UTC. |
-| MongoDB URI | Optional. When set, history charts in the dashboard have data to draw. When blank, Orbitly runs without MongoDB and those charts stay empty. |
+| MongoDB URI | Optional. When blank, history is stored in this App's `/data` directory and the first start loads 5 years of historic data. Set a URI to use your own database; the App still loads 5 years once into it. The sidebar and MQTT entities work while that load runs. |
 | MQTT host, port, username, password | Optional override. When the host is blank, the App asks the Supervisor for the Mosquitto app (`http://supervisor/services/mqtt`). A host you set is used instead. |
 
 The App has Supervisor API access only so it can read those Mosquitto credentials. It does not need the Home Assistant API token.
@@ -95,6 +95,7 @@ Home Assistant stores `event_type` on the event entity after it fires.
 Paste these with the dashboard editor or your YAML configuration. They use only cards and triggers that ship with Home Assistant.
 
 - [Dashboard cards](https://github.com/jamieharwood/orbitly-home-assistant/blob/main/examples/dashboard-cards.yaml) (`examples/dashboard-cards.yaml`) — compact summary, full Orbitly view, and a minimal section. <!-- // pragma: allowlist secret -->
+- [Sections view](https://github.com/jamieharwood/orbitly-home-assistant/blob/main/dashboards/orbitly-sections-card.yaml) (`dashboards/orbitly-sections-card.yaml`) — a built-in Sections dashboard example. No custom HACS frontend cards. <!-- // pragma: allowlist secret -->
 - [Scenes and automations](https://github.com/jamieharwood/orbitly-home-assistant/blob/main/examples/example-automations.yaml) (`examples/example-automations.yaml`) — three scenes and six automations. <!-- // pragma: allowlist secret -->
 
 The scenes are full-moon ambience, an aurora alert glow, and dark-sky stargazing. The automations turn on accent lighting for a geomagnetic storm, a meteor shower peak, and a full moon, send an eclipse reminder, note when the number of people in space changes, and show an event-entity trigger for `event.orbitly_solar_eclipse` and `event.orbitly_lunar_eclipse`.
@@ -106,5 +107,5 @@ Replace the placeholder phone notification and lights before enabling the automa
 - **The sidebar panel is blank or missing icons.** Confirm the App is started. Ingress is served by nginx on port 8099, which proxies Orbitly on port 8080 and rewrites root-absolute paths. The App log shows nginx and Orbitly together.
 - **No MQTT device.** Install Mosquitto, or set an MQTT host. The log says which one is in use. A rejected username or password is logged as a connection failure without printing the password.
 - **Entities stay unknown.** Orbitly publishes its first snapshot after startup. Counts that Orbitly does not have yet stay unknown on purpose.
-- **History charts are empty.** Set a MongoDB URI. Orbitly does not require MongoDB for the current values or the MQTT entities.
+- **History charts are still filling in.** The first start loads 5 years of historic data into `/data` (or into the MongoDB URI you set) after Orbitly is ready on port 8080. The sidebar opens while that runs. The log shows `historic backfill started`, progress as `N of 1825 day(s) stored`, and `historic backfill finished`. A later restart logs `skipping backfill` when `/data/orbitly-historic-backfill.json` already records the load. Current values and MQTT entities do not wait for that load. The App creates the admin key it needs at `/data/orbitly-admin.key` and does not send that key to https://getorbitly.app.
 - **The App does not install or update.** Confirm the GitHub Container Registry packages `orbitly-ha-amd64` and `orbitly-ha-aarch64` are public, and that a tag exists for this App version. Home Assistant pulls `ghcr.io/jamieharwood/orbitly-ha-{arch}`. <!-- // pragma: allowlist secret -->

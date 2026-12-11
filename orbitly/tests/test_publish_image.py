@@ -27,10 +27,10 @@ class PublishImageTests(unittest.TestCase):
     def test_config_image_and_version(self) -> None:
         config = _load(CONFIG_PATH)
         self.assertEqual(config["image"], IMAGE)
-        self.assertEqual(str(config["version"]), "1.0.1")
+        self.assertEqual(str(config["version"]), "1.0.2")
         self.assertEqual(set(config["arch"]), set(PLATFORMS))
-        self.assertEqual(VERSION, "1.0.1")
-        self.assertEqual(__version__, "1.0.1")
+        self.assertEqual(VERSION, "1.0.2")
+        self.assertEqual(__version__, "1.0.2")
 
     def test_publish_workflow_yaml_matches_config_image(self) -> None:
         text = PUBLISH_WORKFLOW.read_text(encoding="utf-8")
@@ -99,7 +99,9 @@ class PublishImageTests(unittest.TestCase):
 
     def test_changelog_records_prebuilt_images(self) -> None:
         text = (ROOT / "orbitly" / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertLess(text.index("## 1.0.2"), text.index("## 1.0.1"))
         self.assertLess(text.index("## 1.0.1"), text.index("## 1.0.0"))
+        self.assertIn("5 years", text.split("## 1.0.1", 1)[0])
         section = text.split("## 1.0.0", 1)[0]
         self.assertIn(IMAGE.replace("{arch}", "amd64"), section)
         self.assertIn(IMAGE.replace("{arch}", "aarch64"), section)

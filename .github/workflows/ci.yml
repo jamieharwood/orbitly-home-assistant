@@ -38,7 +38,7 @@ jobs:
           assert repo["name"] == "Orbitly Home Assistant Apps"
           assert repo["url"] == "https://github.com/jamieharwood/orbitly-home-assistant"  # // pragma: allowlist secret
           assert repo["maintainer"] == "Jamie Harwood"
-          assert config["version"] == "1.0.1"
+          assert config["version"] == "1.0.2"
           assert config["slug"] == "orbitly"
           assert config["image"] == "ghcr.io/jamieharwood/orbitly-ha-{arch}"  # // pragma: allowlist secret
           assert config["ingress"] is True

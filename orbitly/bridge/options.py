@@ -5,6 +5,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from bridge.const import DEFAULT_REFRESH_MINUTES
+from bridge.historic import LOCAL_MONGODB_DATABASE, LOCAL_MONGODB_URI
 
 
 class OptionsError(ValueError):
@@ -66,7 +67,7 @@ def refresh_to_cron(options: dict[str, object]) -> str:
     return f"0 0 */{hours} * * *"
 
 
-def java_environment(options: dict[str, object]) -> dict[str, str]:
+def java_environment(options: dict[str, object], *, admin_key: str | None = None) -> dict[str, str]:
     cron = refresh_to_cron(options)
     environment = {
         "APP_CRON": cron,
@@ -82,12 +83,17 @@ def java_environment(options: dict[str, object]) -> dict[str, str]:
     if longitude is not None:
         environment["LONGITUDE"] = _format_coordinate(longitude)
         environment["APP_LONGITUDE"] = environment["LONGITUDE"]
+    environment["APP_HISTORY_ENABLED"] = "true"
     mongodb_uri = options.get("mongodb_uri")
     if isinstance(mongodb_uri, str) and mongodb_uri.strip():
-        environment["APP_HISTORY_ENABLED"] = "true"
         environment["SPRING_DATA_MONGODB_URI"] = mongodb_uri.strip()
     else:
-        environment["APP_HISTORY_ENABLED"] = "false"
+        environment["SPRING_DATA_MONGODB_URI"] = LOCAL_MONGODB_URI
+        environment["SPRING_DATA_MONGODB_DATABASE"] = LOCAL_MONGODB_DATABASE
+    if admin_key:
+        if not admin_key.isalnum() or len(admin_key) < 32:
+            raise OptionsError("admin key must be a long token without punctuation")
+        environment["ADMIN_API_KEY"] = admin_key
     return environment
 
 

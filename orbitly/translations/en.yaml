@@ -26,9 +26,10 @@ configuration:
   mongodb_uri:
     name: MongoDB URI
     description: >-
-      Optional. When set, Orbitly stores history so the dashboard charts have
-      something to draw. Leave blank to run without MongoDB. The dashboard and
-      MQTT entities still work, and the history charts stay empty.
+      Optional. Leave blank to keep history in this App's /data directory.
+      The first start loads 5 years of historic data. Set a MongoDB URI to
+      store history in your own database; the App still loads 5 years once.
+      The dashboard and MQTT entities work while that load runs.
   mqtt_host:
     name: MQTT host override
     description: >-
