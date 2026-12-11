@@ -1,5 +1,5 @@
 name: Orbitly
-version: "1.0.0"
+version: "1.0.1"
 slug: orbitly
 description: >-
   Free, ad-free Orbitly night sky dashboard in the sidebar, plus moon, orbit,
@@ -9,6 +9,7 @@ url: https://github.com/jamieharwood/orbitly-home-assistant/tree/main/orbitly  #
 arch:
   - amd64
   - aarch64
+image: "ghcr.io/jamieharwood/orbitly-ha-{arch}"  # // pragma: allowlist secret
 init: false
 ingress: true
 ingress_port: 8099
