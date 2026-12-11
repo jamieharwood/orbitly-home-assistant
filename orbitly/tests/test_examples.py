@@ -3,6 +3,8 @@ import sys
 import unittest
 from pathlib import Path
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from bridge.discovery import attribute_keys, published_entity_ids
@@ -11,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = (
     ROOT / "examples" / "dashboard-cards.yaml",
     ROOT / "examples" / "example-automations.yaml",
+    ROOT / "dashboards" / "orbitly-sections-card.yaml",
 )
 DOCS = (
     ROOT / "README.md",
@@ -55,9 +58,22 @@ class ExampleSyncTests(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             self.assertIn("examples/dashboard-cards.yaml", text)
             self.assertIn("examples/example-automations.yaml", text)
+            self.assertIn("dashboards/orbitly-sections-card.yaml", text)
+            self.assertIn("Sections", text)
+            self.assertIn("HACS", text)
             mentioned = set(ENTITY_RE.findall(text))
             missing = published - mentioned
             self.assertEqual(missing, set(), f"{path} is missing entity ids: {sorted(missing)}")
+
+    def test_sections_card_is_valid_yaml(self) -> None:
+        path = ROOT / "dashboards" / "orbitly-sections-card.yaml"
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        self.assertIsInstance(data, dict)
+        self.assertEqual(data.get("type"), "grid")
+        cards = data.get("cards")
+        self.assertIsInstance(cards, list)
+        self.assertGreaterEqual(len(cards), 10)
+        self.assertEqual(cards[0].get("type"), "heading")
 
 
 def _attribute_allowed(entity: str, attr: str) -> bool:

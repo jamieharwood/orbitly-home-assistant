@@ -95,6 +95,7 @@ Home Assistant stores `event_type` on the event entity after it fires.
 Paste these with the dashboard editor or your YAML configuration. They use only cards and triggers that ship with Home Assistant.
 
 - [Dashboard cards](https://github.com/jamieharwood/orbitly-home-assistant/blob/main/examples/dashboard-cards.yaml) (`examples/dashboard-cards.yaml`) — compact summary, full Orbitly view, and a minimal section. <!-- // pragma: allowlist secret -->
+- [Sections view](https://github.com/jamieharwood/orbitly-home-assistant/blob/main/dashboards/orbitly-sections-card.yaml) (`dashboards/orbitly-sections-card.yaml`) — a built-in Sections dashboard example. No custom HACS frontend cards. <!-- // pragma: allowlist secret -->
 - [Scenes and automations](https://github.com/jamieharwood/orbitly-home-assistant/blob/main/examples/example-automations.yaml) (`examples/example-automations.yaml`) — three scenes and six automations. <!-- // pragma: allowlist secret -->
 
 The scenes are full-moon ambience, an aurora alert glow, and dark-sky stargazing. The automations turn on accent lighting for a geomagnetic storm, a meteor shower peak, and a full moon, send an eclipse reminder, note when the number of people in space changes, and show an event-entity trigger for `event.orbitly_solar_eclipse` and `event.orbitly_lunar_eclipse`.

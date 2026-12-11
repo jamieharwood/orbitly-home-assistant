@@ -17,6 +17,7 @@ PUBLIC_FILES = (
     ROOT / "orbitly" / "Dockerfile",
     ROOT / "examples" / "dashboard-cards.yaml",
     ROOT / "examples" / "example-automations.yaml",
+    ROOT / "dashboards" / "orbitly-sections-card.yaml",
 )
 ALLOWED_UPSTREAM = (
     "github.com/jamieharwood/MoonPhase",  # // pragma: allowlist secret

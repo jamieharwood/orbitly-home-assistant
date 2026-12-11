@@ -86,6 +86,7 @@ Each event fires once per occurrence, not on every poll. Calendar events fire on
 Built-in Lovelace cards and ready-to-paste scenes and automations are in this repository:
 
 - [Dashboard cards](examples/dashboard-cards.yaml) — a compact summary card, a full Orbitly view, and a minimal section. No custom cards.
+- [Sections view](dashboards/orbitly-sections-card.yaml) — a built-in Sections dashboard example. No custom HACS frontend cards.
 - [Scenes and automations](examples/example-automations.yaml) — three scenes and six automations.
 
 The automation pack covers:
