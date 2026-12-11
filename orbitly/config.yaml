@@ -1,0 +1,43 @@
+name: Orbitly
+version: "1.0.0"
+slug: orbitly
+description: >-
+  Free, ad-free Orbitly night sky dashboard in the sidebar, plus moon, orbit,
+  meteor shower, eclipse, and geomagnetic storm entities for automations.
+  No account required.
+url: https://github.com/jamieharwood/orbitly-home-assistant/tree/main/orbitly  # // pragma: allowlist secret
+arch:
+  - amd64
+  - aarch64
+init: false
+ingress: true
+ingress_port: 8099
+ingress_stream: true
+panel_icon: mdi:orbit
+panel_title: Orbitly
+panel_admin: false
+hassio_api: true
+homeassistant_api: false
+host_network: false
+services:
+  - "mqtt:want"
+options:
+  refresh_interval_minutes: 15
+  latitude: 51.4769
+  longitude: 0.0
+  timezone: "UTC"
+  mongodb_uri: ""
+  mqtt_host: ""
+  mqtt_port: 1883
+  mqtt_username: ""
+  mqtt_password: ""
+schema:
+  refresh_interval_minutes: int(1,1440)
+  latitude: "float?"
+  longitude: "float?"
+  timezone: "str?"
+  mongodb_uri: "str?"
+  mqtt_host: "str?"
+  mqtt_port: "port?"
+  mqtt_username: "str?"
+  mqtt_password: "password?"

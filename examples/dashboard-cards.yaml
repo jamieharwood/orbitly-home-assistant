@@ -1,0 +1,476 @@
+# =============================================================================
+# Orbitly Home Assistant App - Lovelace dashboard pack
+# https://getorbitly.app
+#
+# Built only with cards that ship with Home Assistant (no HACS or custom cards
+# needed). Paste each pack in the dashboard editor (Edit dashboard > the
+# three-dot menu > Raw configuration editor, or a card's "Show code editor").
+#
+# Entity IDs match the Orbitly MQTT Discovery device: sensor.orbitly_*,
+# binary_sensor.orbitly_*, and event.orbitly_*. The next meteor shower sensor
+# exposes zhr and moon_lit_percent. Eclipse and sky-event sensors expose kind,
+# date, days_from_today, and detail. Event entities expose event_type.
+#
+# The file holds three YAML documents separated by "---":
+#   Pack 1 - Compact Orbitly Summary Card      (paste as a card)
+#   Pack 2 - Full Orbitly Dashboard View       (paste as a view)
+#   Pack 3 - Minimal SpaceX-Style Section      (paste as a section)
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# PACK 1: COMPACT ORBITLY SUMMARY CARD
+# A drop-in card for any existing dashboard. Shows sky alerts only while a
+# binary sensor is "on", then moon phase and illumination, aurora Kp, people in
+# space, and the next sky event, meteor shower and eclipse.
+# Paste as a card (card editor > Show code editor).
+# -----------------------------------------------------------------------------
+type: vertical-stack
+cards:
+  # Alert banner: visible only while at least one sky alert is on.
+  - type: conditional
+    conditions:
+      - condition: or
+        conditions:
+          - condition: state
+            entity: binary_sensor.orbitly_full_moon_today
+            state: "on"
+          - condition: state
+            entity: binary_sensor.orbitly_meteor_shower_peak_today
+            state: "on"
+          - condition: state
+            entity: binary_sensor.orbitly_eclipse_today
+            state: "on"
+          - condition: state
+            entity: binary_sensor.orbitly_geomagnetic_storm
+            state: "on"
+    card:
+      type: markdown
+      content: >-
+        {% set ns = namespace(alerts=[]) %}
+        {% if is_state('binary_sensor.orbitly_full_moon_today', 'on') %}{% set ns.alerts = ns.alerts + ['🌕 Full moon today'] %}{% endif %}
+        {% if is_state('binary_sensor.orbitly_meteor_shower_peak_today', 'on') %}{% set ns.alerts = ns.alerts + ['☄️ Meteor shower peak today'] %}{% endif %}
+        {% if is_state('binary_sensor.orbitly_eclipse_today', 'on') %}{% set ns.alerts = ns.alerts + ['🌑 Eclipse today'] %}{% endif %}
+        {% if is_state('binary_sensor.orbitly_geomagnetic_storm', 'on') %}{% set ns.alerts = ns.alerts + ['🌌 Geomagnetic storm (Kp ≥ 5)'] %}{% endif %}
+        ### Sky alert
+
+        {{ ns.alerts | join('  \n') }}
+
+  # Main summary.
+  - type: entities
+    title: Orbitly
+    icon: mdi:orbit
+    state_color: true
+    entities:
+      - type: section
+        label: Moon
+      - entity: sensor.orbitly_moon_phase
+        name: Moon phase
+        icon: mdi:moon-waning-crescent
+      - entity: sensor.orbitly_moon_illumination
+        name: Illumination
+      - entity: sensor.orbitly_days_until_full_moon
+        name: Days until full moon
+      - type: section
+        label: Space weather
+      - entity: sensor.orbitly_aurora_kp_index
+        name: Aurora Kp index
+        icon: mdi:aurora
+      - entity: sensor.orbitly_people_in_space
+        name: People in space
+        icon: mdi:account-group
+      - type: section
+        label: Coming up
+      - entity: sensor.orbitly_next_sky_event
+        name: Next sky event
+        icon: mdi:calendar-star
+      - entity: sensor.orbitly_next_meteor_shower
+        name: Next meteor shower
+        icon: mdi:meteor
+      - entity: sensor.orbitly_days_until_next_meteor_shower
+        name: Days until meteor shower
+      - entity: sensor.orbitly_next_eclipse
+        name: Next eclipse
+        icon: mdi:eclipse
+      - entity: sensor.orbitly_days_until_next_eclipse
+        name: Days until eclipse
+
+---
+# -----------------------------------------------------------------------------
+# PACK 2: FULL ORBITLY DASHBOARD VIEW
+# A modern "sections" view covering every Orbitly sensor and binary sensor,
+# grouped into Active Alerts, Lunar Cycle, Aurora & Space Weather, Humans &
+# Spacecraft in Orbit, Satellites and Upcoming Sky Events, with an Orbitly
+# footer linking to https://getorbitly.app
+# Paste as a new view (Raw configuration editor, inside the dashboard's
+# "views:" list) or replace an empty view's YAML.
+# -----------------------------------------------------------------------------
+title: Orbitly
+path: orbitly
+icon: mdi:orbit
+type: sections
+max_columns: 3
+sections:
+  # --- Active Alerts -------------------------------------------------------
+  - type: grid
+    cards:
+      - type: heading
+        heading: Active Alerts
+        heading_style: title
+        icon: mdi:bell-outline
+      # Shown only when no sky alert is on.
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: binary_sensor.orbitly_full_moon_today
+            state: "off"
+          - condition: state
+            entity: binary_sensor.orbitly_meteor_shower_peak_today
+            state: "off"
+          - condition: state
+            entity: binary_sensor.orbitly_eclipse_today
+            state: "off"
+          - condition: state
+            entity: binary_sensor.orbitly_geomagnetic_storm
+            state: "off"
+        card:
+          type: markdown
+          content: No sky alerts today.
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: binary_sensor.orbitly_full_moon_today
+            state: "on"
+        card:
+          type: tile
+          entity: binary_sensor.orbitly_full_moon_today
+          name: Full moon today
+          icon: mdi:moon-full
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: binary_sensor.orbitly_meteor_shower_peak_today
+            state: "on"
+        card:
+          type: tile
+          entity: binary_sensor.orbitly_meteor_shower_peak_today
+          name: Meteor shower peak today
+          icon: mdi:meteor
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: binary_sensor.orbitly_eclipse_today
+            state: "on"
+        card:
+          type: tile
+          entity: binary_sensor.orbitly_eclipse_today
+          name: Eclipse today
+          icon: mdi:eclipse
+      - type: conditional
+        conditions:
+          - condition: state
+            entity: binary_sensor.orbitly_geomagnetic_storm
+            state: "on"
+        card:
+          type: tile
+          entity: binary_sensor.orbitly_geomagnetic_storm
+          name: Geomagnetic storm
+          icon: mdi:aurora
+      # The four alert sensors at a glance (on / off).
+      - type: entities
+        entities:
+          - entity: binary_sensor.orbitly_full_moon_today
+            name: Full moon today
+          - entity: binary_sensor.orbitly_meteor_shower_peak_today
+            name: Meteor shower peak today
+          - entity: binary_sensor.orbitly_eclipse_today
+            name: Eclipse today
+          - entity: binary_sensor.orbitly_geomagnetic_storm
+            name: Geomagnetic storm (Kp ≥ 5)
+        grid_options:
+          columns: 12
+
+  # --- Lunar Cycle ---------------------------------------------------------
+  - type: grid
+    cards:
+      - type: heading
+        heading: Lunar Cycle
+        heading_style: title
+        icon: mdi:moon-waning-crescent
+      - type: tile
+        entity: sensor.orbitly_moon_phase
+        name: Moon phase
+        icon: mdi:moon-waning-crescent
+        grid_options:
+          columns: 6
+      - type: gauge
+        entity: sensor.orbitly_moon_illumination
+        name: Illumination
+        min: 0
+        max: 100
+        needle: true
+        grid_options:
+          columns: 6
+      - type: tile
+        entity: sensor.orbitly_moon_age
+        name: Moon age
+        icon: mdi:calendar-clock
+        grid_options:
+          columns: 6
+      - type: tile
+        entity: sensor.orbitly_days_until_full_moon
+        name: Days until full moon
+        icon: mdi:moon-full
+        grid_options:
+          columns: 6
+      - type: tile
+        entity: sensor.orbitly_next_full_moon
+        name: Next full moon
+        icon: mdi:moon-full
+        grid_options:
+          columns: 6
+      - type: tile
+        entity: sensor.orbitly_next_new_moon
+        name: Next new moon
+        icon: mdi:moon-new
+        grid_options:
+          columns: 6
+
+  # --- Aurora & Space Weather ---------------------------------------------
+  - type: grid
+    cards:
+      - type: heading
+        heading: Aurora & Space Weather
+        heading_style: title
+        icon: mdi:aurora
+      - type: gauge
+        entity: sensor.orbitly_aurora_kp_index
+        name: Aurora Kp index
+        min: 0
+        max: 9
+        needle: true
+        segments:
+          - from: 0
+            color: "#6b6b6b"
+          - from: 5
+            color: "#b0b0b0"
+          - from: 7
+            color: "#ffffff"
+        grid_options:
+          columns: 6
+      - type: tile
+        entity: binary_sensor.orbitly_geomagnetic_storm
+        name: Geomagnetic storm
+        icon: mdi:aurora
+        grid_options:
+          columns: 6
+
+  # --- Humans & Spacecraft in Orbit ----------------------------------------
+  - type: grid
+    cards:
+      - type: heading
+        heading: Humans & Spacecraft in Orbit
+        heading_style: title
+        icon: mdi:rocket-launch-outline
+      - type: tile
+        entity: sensor.orbitly_people_in_space
+        name: People in space
+        icon: mdi:account-group
+        grid_options:
+          columns: 6
+      - type: tile
+        entity: sensor.orbitly_iss_crew
+        name: ISS crew
+        icon: mdi:account-multiple
+        grid_options:
+          columns: 6
+      - type: tile
+        entity: sensor.orbitly_iss_altitude
+        name: ISS altitude
+        icon: mdi:space-station
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: sensor.orbitly_tiangong_altitude
+        name: Tiangong altitude
+        icon: mdi:space-station
+        grid_options:
+          columns: 6
+      - type: tile
+        entity: sensor.orbitly_hubble_altitude
+        name: Hubble altitude
+        icon: mdi:telescope
+        grid_options:
+          columns: 6
+
+  # --- Satellites ----------------------------------------------------------
+  - type: grid
+    cards:
+      - type: heading
+        heading: Satellites
+        heading_style: title
+        icon: mdi:satellite-variant
+      - type: tile
+        entity: sensor.orbitly_starlink_satellites
+        name: Starlink satellites
+        icon: mdi:satellite-uplink
+        grid_options:
+          columns: 6
+      - type: tile
+        entity: sensor.orbitly_total_satellites
+        name: Total satellites
+        icon: mdi:satellite-variant
+        grid_options:
+          columns: 6
+
+  # --- Upcoming Sky Events -------------------------------------------------
+  - type: grid
+    cards:
+      - type: heading
+        heading: Upcoming Sky Events
+        heading_style: title
+        icon: mdi:calendar-star
+      - type: tile
+        entity: sensor.orbitly_next_sky_event
+        name: Next sky event
+        icon: mdi:calendar-star
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: sensor.orbitly_next_meteor_shower
+        name: Next meteor shower
+        icon: mdi:meteor
+        # zhr and moon_lit_percent come from the meteor shower sensor attributes.
+        state_content:
+          - state
+          - zhr
+          - moon_lit_percent
+        grid_options:
+          columns: 12
+      - type: tile
+        entity: sensor.orbitly_days_until_next_meteor_shower
+        name: Days until next meteor shower
+        icon: mdi:meteor
+        grid_options:
+          columns: 6
+      - type: tile
+        entity: binary_sensor.orbitly_meteor_shower_peak_today
+        name: Meteor shower peak today
+        icon: mdi:meteor
+        grid_options:
+          columns: 6
+      - type: tile
+        entity: sensor.orbitly_next_eclipse
+        name: Next eclipse
+        icon: mdi:eclipse
+        grid_options:
+          columns: 6
+      - type: tile
+        entity: sensor.orbitly_days_until_next_eclipse
+        name: Days until next eclipse
+        icon: mdi:timer-sand
+        grid_options:
+          columns: 6
+      - type: tile
+        entity: binary_sensor.orbitly_eclipse_today
+        name: Eclipse today
+        icon: mdi:eclipse
+        grid_options:
+          columns: 12
+      # Recent sky events recorded by the App (full moon, meteor shower peak,
+      # solar eclipse, lunar eclipse, geomagnetic storm).
+      - type: logbook
+        title: Recent sky events
+        hours_to_show: 168
+        target:
+          entity_id:
+            - event.orbitly_full_moon
+            - event.orbitly_meteor_shower_peak
+            - event.orbitly_solar_eclipse
+            - event.orbitly_lunar_eclipse
+            - event.orbitly_geomagnetic_storm
+        grid_options:
+          columns: 12
+
+  # --- Footer --------------------------------------------------------------
+  - type: grid
+    cards:
+      - type: markdown
+        content: >-
+          **[Orbitly](https://getorbitly.app)** · almost live night sky data ·
+          free, no ads, no account needed
+
+---
+# -----------------------------------------------------------------------------
+# PACK 3: MINIMAL SPACEX-STYLE SECTION (MASTER VIEW READY)
+# A stripped-back grid section in a simple black-and-white SpaceX style:
+# uppercase heading, clean half-width tiles, one full-width tile for the next
+# sky event, and a highlight that appears only while a storm or sky event is on.
+# Paste as a section on any "sections" view (Edit dashboard > Add section is
+# not needed: use the Raw configuration editor and add this block to the
+# view's "sections:" list).
+# -----------------------------------------------------------------------------
+type: grid
+cards:
+  - type: heading
+    heading: ORBITLY
+    heading_style: title
+    icon: mdi:orbit
+  # Highlight: visible only while a storm or sky event is on today.
+  - type: conditional
+    conditions:
+      - condition: or
+        conditions:
+          - condition: state
+            entity: binary_sensor.orbitly_geomagnetic_storm
+            state: "on"
+          - condition: state
+            entity: binary_sensor.orbitly_full_moon_today
+            state: "on"
+          - condition: state
+            entity: binary_sensor.orbitly_meteor_shower_peak_today
+            state: "on"
+          - condition: state
+            entity: binary_sensor.orbitly_eclipse_today
+            state: "on"
+    card:
+      type: markdown
+      content: >-
+        {% set ns = namespace(alerts=[]) %}
+        {% if is_state('binary_sensor.orbitly_geomagnetic_storm', 'on') %}{% set ns.alerts = ns.alerts + ['GEOMAGNETIC STORM'] %}{% endif %}
+        {% if is_state('binary_sensor.orbitly_full_moon_today', 'on') %}{% set ns.alerts = ns.alerts + ['FULL MOON TODAY'] %}{% endif %}
+        {% if is_state('binary_sensor.orbitly_meteor_shower_peak_today', 'on') %}{% set ns.alerts = ns.alerts + ['METEOR SHOWER PEAK TODAY'] %}{% endif %}
+        {% if is_state('binary_sensor.orbitly_eclipse_today', 'on') %}{% set ns.alerts = ns.alerts + ['ECLIPSE TODAY'] %}{% endif %}
+        **{{ ns.alerts | join(' · ') }}**
+      grid_options:
+        columns: 12
+  - type: tile
+    entity: sensor.orbitly_moon_phase
+    name: MOON PHASE
+    icon: mdi:moon-waning-crescent
+    grid_options:
+      columns: 6
+  - type: tile
+    entity: sensor.orbitly_moon_illumination
+    name: ILLUMINATION
+    icon: mdi:brightness-6
+    grid_options:
+      columns: 6
+  - type: tile
+    entity: sensor.orbitly_aurora_kp_index
+    name: AURORA KP
+    icon: mdi:aurora
+    grid_options:
+      columns: 6
+  - type: tile
+    entity: sensor.orbitly_people_in_space
+    name: PEOPLE IN SPACE
+    icon: mdi:account-group
+    grid_options:
+      columns: 6
+  - type: tile
+    entity: sensor.orbitly_next_sky_event
+    name: NEXT SKY EVENT
+    icon: mdi:calendar-star
+    grid_options:
+      columns: 12
