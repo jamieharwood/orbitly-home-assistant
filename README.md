@@ -4,9 +4,15 @@
 
 Values are **almost live**. The App reads them from Orbitly on the schedule you set (15 minutes by default).
 
-The published container `jamieharwood/moonphase:latest` is amd64-only. This App builds Orbitly from [the upstream source repository](https://github.com/jamieharwood/MoonPhase) on top of Eclipse Temurin 25, which publishes `amd64` and `aarch64` images. The jar itself is pure Java, so the same Dockerfile runs on a NUC, a Raspberry Pi, Home Assistant Green, or Home Assistant Yellow. <!-- // pragma: allowlist secret -->
+Prebuilt images for `amd64` and `aarch64` are published to GitHub Container Registry. Home Assistant pulls `ghcr.io/jamieharwood/orbitly-ha-{arch}` at the App version (`ghcr.io/jamieharwood/orbitly-ha-amd64` and `ghcr.io/jamieharwood/orbitly-ha-aarch64`), so installs and updates are near-instant. The App runs on a NUC, a Raspberry Pi, Home Assistant Green, or Home Assistant Yellow. <!-- // pragma: allowlist secret -->
+
+The images are built from [the upstream source repository](https://github.com/jamieharwood/MoonPhase) on Eclipse Temurin 25. The published container `jamieharwood/moonphase:latest` is amd64-only and is not the image this App runs. The jar itself is pure Java. <!-- // pragma: allowlist secret -->
+
+After merging, set the GitHub Container Registry packages `orbitly-ha-amd64` and `orbitly-ha-aarch64` to Public visibility in GitHub Packages if they are not already public. Home Assistant pulls those packages when they are public.
 
 ## Add the repository
+
+[![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fjamieharwood%2Forbitly-home-assistant) <!-- // pragma: allowlist secret -->
 
 [Add this repository to your Home Assistant App Store](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fjamieharwood%2Forbitly-home-assistant) <!-- // pragma: allowlist secret -->
 
@@ -18,7 +24,7 @@ https://github.com/jamieharwood/orbitly-home-assistant <!-- // pragma: allowlist
 
 1. Install the Mosquitto broker app if you want Orbitly entities. The dashboard still starts when Mosquitto is not installed.
 2. Add the repository URL above and refresh the store.
-3. Install **Orbitly** and start it. The first install builds the App on your Home Assistant machine, so it needs a network connection, several minutes, and free memory. Later starts reuse that image.
+3. Install **Orbitly** and start it. Home Assistant downloads the prebuilt image for this machine's architecture. The download needs a network connection.
 4. Open **Orbitly** in the sidebar. The panel is available to every dashboard user.
 5. In **Settings → Devices & services → MQTT**, the device **Orbitly** appears after the broker is connected.
 

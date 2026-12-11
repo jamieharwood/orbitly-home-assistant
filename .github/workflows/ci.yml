@@ -14,6 +14,8 @@ jobs:
           python-version: "3.12"
       - name: Install nginx
         run: sudo apt-get update && sudo apt-get install -y nginx
+      - name: Install PyYAML
+        run: python -m pip install --user pyyaml
       - name: Unit tests
         working-directory: orbitly
         run: python -m unittest discover -s tests -v
@@ -28,7 +30,6 @@ jobs:
           nginx -t -c /tmp/orbitly-nginx.conf
       - name: App manifest
         run: |
-          python -m pip install --user pyyaml
           python - <<'PY'
           from pathlib import Path
           import yaml
@@ -37,7 +38,9 @@ jobs:
           assert repo["name"] == "Orbitly Home Assistant Apps"
           assert repo["url"] == "https://github.com/jamieharwood/orbitly-home-assistant"  # // pragma: allowlist secret
           assert repo["maintainer"] == "Jamie Harwood"
+          assert config["version"] == "1.0.1"
           assert config["slug"] == "orbitly"
+          assert config["image"] == "ghcr.io/jamieharwood/orbitly-ha-{arch}"  # // pragma: allowlist secret
           assert config["ingress"] is True
           assert config["panel_title"] == "Orbitly"
           assert config["panel_icon"] == "mdi:orbit"
@@ -59,6 +62,7 @@ jobs:
           PY
 
   image:
+    if: github.ref != 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
     steps:

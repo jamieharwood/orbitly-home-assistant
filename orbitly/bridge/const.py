@@ -1,6 +1,6 @@
 """Shared constants for the Orbitly Home Assistant App."""
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 DEVICE_IDENTIFIER = "orbitly_ha_app"
 DEVICE_NAME = "Orbitly"
 MANUFACTURER = "Orbitly"

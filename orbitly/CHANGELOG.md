@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Prebuilt multi-arch images on GitHub Container Registry (`ghcr.io/jamieharwood/orbitly-ha-amd64` and `ghcr.io/jamieharwood/orbitly-ha-aarch64`) so installs and updates are near-instant. <!-- // pragma: allowlist secret -->
+- Home Assistant pulls the prebuilt image `ghcr.io/jamieharwood/orbitly-ha-{arch}` at this version. <!-- // pragma: allowlist secret -->
+
 ## 1.0.0
 
 - First release of the Orbitly Home Assistant App.

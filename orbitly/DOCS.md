@@ -6,6 +6,8 @@ Readings are **almost live**. Orbitly recomputes them on the refresh interval be
 
 ## Installation
 
+[![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fjamieharwood%2Forbitly-home-assistant) <!-- // pragma: allowlist secret -->
+
 [Add this repository to your Home Assistant App Store](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fjamieharwood%2Forbitly-home-assistant) <!-- // pragma: allowlist secret -->
 
 Repository URL:
@@ -14,9 +16,11 @@ https://github.com/jamieharwood/orbitly-home-assistant <!-- // pragma: allowlist
 
 On older Home Assistant versions the store is still labelled Add-on store. Open **Settings → Apps → App Store → ⋮ → Repositories**, add the URL, refresh, then install **Orbitly** and start it.
 
-The first install builds the App on the Home Assistant machine. That build compiles Orbitly, so it needs outbound network access, several minutes, and spare memory. `amd64` and `aarch64` are both supported, including Raspberry Pi, Home Assistant Green, and Home Assistant Yellow. Later starts use the image that was already built.
+Home Assistant installs and updates from prebuilt GitHub Container Registry images, `ghcr.io/jamieharwood/orbitly-ha-{arch}`, tagged with this App's version. `orbitly-ha-amd64` and `orbitly-ha-aarch64` cover a NUC, a Raspberry Pi, Home Assistant Green, and Home Assistant Yellow. The download needs outbound network access. Installs and updates are near-instant. <!-- // pragma: allowlist secret -->
 
-The published image `jamieharwood/moonphase:latest` is amd64-only. This App builds from the upstream source at https://github.com/jamieharwood/MoonPhase with Eclipse Temurin 25, which publishes both architectures. The application jar is pure Java. <!-- // pragma: allowlist secret -->
+The images are built from the upstream source at https://github.com/jamieharwood/MoonPhase with Eclipse Temurin 25. The published image `jamieharwood/moonphase:latest` is amd64-only and is not the image this App runs. The application jar is pure Java. <!-- // pragma: allowlist secret -->
+
+After merging, set the GitHub Container Registry packages `orbitly-ha-amd64` and `orbitly-ha-aarch64` to Public visibility in GitHub Packages if they are not already public. Home Assistant pulls those packages when they are public.
 
 When the App is running, **Orbitly** is in the sidebar for every dashboard user. The Ingress proxy rewrites Orbitly's root paths (`/api/data`, icons, the service worker) to relative URLs, so the panel loads under `/api/hassio_ingress/<token>/` without depending on `X-Forwarded-Prefix`.
 
@@ -103,4 +107,4 @@ Replace the placeholder phone notification and lights before enabling the automa
 - **No MQTT device.** Install Mosquitto, or set an MQTT host. The log says which one is in use. A rejected username or password is logged as a connection failure without printing the password.
 - **Entities stay unknown.** Orbitly publishes its first snapshot after startup. Counts that Orbitly does not have yet stay unknown on purpose.
 - **History charts are empty.** Set a MongoDB URI. Orbitly does not require MongoDB for the current values or the MQTT entities.
-- **The build fails on a small machine.** Free memory and install again. Gradle runs with a 768 MB heap and one worker so a Raspberry Pi or Home Assistant Green has a better chance, but Home Assistant itself still needs room during the build.
+- **The App does not install or update.** Confirm the GitHub Container Registry packages `orbitly-ha-amd64` and `orbitly-ha-aarch64` are public, and that a tag exists for this App version. Home Assistant pulls `ghcr.io/jamieharwood/orbitly-ha-{arch}`. <!-- // pragma: allowlist secret -->

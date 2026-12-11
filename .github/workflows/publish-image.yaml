@@ -1,0 +1,107 @@
+name: Publish image
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "orbitly/**"
+      - ".github/workflows/publish-image.yaml"
+  release:
+    types:
+      - published
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Publish ${{ matrix.arch }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+          - arch: aarch64
+            platform: linux/aarch64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Read App version
+        id: version
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          python -m pip install --user pyyaml
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          import yaml
+
+          config = yaml.safe_load(Path("orbitly/config.yaml").read_text(encoding="utf-8"))
+          version = str(config["version"]).strip()
+          image = str(config["image"]).strip()
+          expected = "ghcr.io/jamieharwood/orbitly-ha-{arch}"  # // pragma: allowlist secret
+          source = "https://github.com/jamieharwood/orbitly-home-assistant"  # // pragma: allowlist secret
+          if image != expected:
+              raise SystemExit(f"orbitly/config.yaml image is {image!r}, expected {expected!r}")
+          if not version or any(character.isspace() for character in version):
+              raise SystemExit("orbitly/config.yaml version is empty")
+          arch = os.environ["ARCH"]
+          concrete = expected.replace("{arch}", arch)
+          version_tag = f"{concrete}:{version}"
+          latest_tag = f"{concrete}:latest"
+          labels = "\n".join(
+              [
+                  f"org.opencontainers.image.source={source}",
+                  "org.opencontainers.image.url=https://getorbitly.app",
+                  "org.opencontainers.image.title=Orbitly Home Assistant App",
+                  "org.opencontainers.image.description=Orbitly dashboard and MQTT Discovery entities for Home Assistant",
+                  f"org.opencontainers.image.version={version}",
+              ]
+          )
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as handle:
+              handle.write(f"version={version}\n")
+              handle.write("tags<<EOF\n")
+              handle.write(f"{version_tag}\n{latest_tag}\n")
+              handle.write("EOF\n")
+              handle.write("labels<<EOF\n")
+              handle.write(f"{labels}\n")
+              handle.write("EOF\n")
+          PY
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: orbitly
+          file: orbitly/Dockerfile
+          platforms: ${{ matrix.platform }}
+          push: true
+          # Supervisor rejects Buildx provenance attestations (unknown/unknown).
+          provenance: false
+          sbom: false
+          tags: ${{ steps.version.outputs.tags }}
+          labels: ${{ steps.version.outputs.labels }}
