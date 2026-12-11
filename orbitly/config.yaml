@@ -1,10 +1,11 @@
 name: Orbitly
-version: "1.0.1"
+version: "1.0.2"
 slug: orbitly
 description: >-
   Free, ad-free Orbitly night sky dashboard in the sidebar, plus moon, orbit,
   meteor shower, eclipse, and geomagnetic storm entities for automations.
-  No account required.
+  No account required. History charts load 5 years of data into /data on
+  first start.
 url: https://github.com/jamieharwood/orbitly-home-assistant/tree/main/orbitly  # // pragma: allowlist secret
 arch:
   - amd64

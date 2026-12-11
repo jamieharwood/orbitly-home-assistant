@@ -45,13 +45,16 @@ class OptionsTests(unittest.TestCase):
         self.assertEqual(environment["LATITUDE"], "51.5")
         self.assertEqual(environment["LONGITUDE"], "0")
         self.assertEqual(environment["APP_LATITUDE"], "51.5")
-        self.assertEqual(environment["APP_HISTORY_ENABLED"], "false")
+        self.assertEqual(environment["APP_HISTORY_ENABLED"], "true")
+        self.assertEqual(environment["SPRING_DATA_MONGODB_URI"], "mongodb://127.0.0.1:27017/orbitly")
+        self.assertEqual(environment["SPRING_DATA_MONGODB_DATABASE"], "orbitly")
+        self.assertNotIn("ADMIN_API_KEY", environment)
         self.assertEqual(environment["MCP_ENABLED"], "false")
-        self.assertNotIn("SPRING_DATA_MONGODB_URI", environment)
 
         enabled = java_environment({"mongodb_uri": " mongodb://db/orbitly ", "timezone": "Not/AZone"})
         self.assertEqual(enabled["APP_HISTORY_ENABLED"], "true")
         self.assertEqual(enabled["SPRING_DATA_MONGODB_URI"], "mongodb://db/orbitly")
+        self.assertNotIn("SPRING_DATA_MONGODB_DATABASE", enabled)
         self.assertEqual(enabled["TZ"], "UTC")
 
         omitted = java_environment({"latitude": 120, "longitude": None})

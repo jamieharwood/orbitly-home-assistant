@@ -30,7 +30,7 @@ https://github.com/jamieharwood/orbitly-home-assistant <!-- // pragma: allowlist
 
 If you use a broker other than the Mosquitto app, set the MQTT host, port, username, and password in the App configuration. Those values override the Supervisor lookup. When neither the Supervisor nor a manual host is available, the sidebar dashboard keeps running and MQTT publishing waits until a broker appears.
 
-Optional latitude and longitude are used for moonrise and moonset on the dashboard. Sky-event dates are counted in UTC. An optional MongoDB URI turns on history charts. Without it, Orbitly still runs and those charts stay empty.
+Optional latitude and longitude are used for moonrise and moonset on the dashboard. Sky-event dates are counted in UTC. History charts keep 5 years of historic data in `/data` on first start. Set a MongoDB URI to store that history in your own database instead; the App still loads 5 years once. The sidebar opens while the load runs.
 
 ## Entities
 

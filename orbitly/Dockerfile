@@ -30,6 +30,8 @@ RUN chmod +x ./gradlew \
 
 FROM eclipse-temurin:25-jre-jammy
 
+# mongodb-org-server keeps this App's history under /data.
+# The startup script binds it to 127.0.0.1.
 ENV LANG=C.UTF-8 \
     TZ=UTC \
     PYTHONUNBUFFERED=1 \
@@ -46,11 +48,21 @@ RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d \
     && apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         ca-certificates \
+        curl \
+        gnupg \
         nginx \
         python3 \
         python3-pip \
         tini \
         tzdata \
+    && curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc \
+        | gpg --dearmor -o /usr/share/keyrings/mongodb-server-8.0.gpg \
+    && chmod 644 /usr/share/keyrings/mongodb-server-8.0.gpg \
+    && echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu jammy/mongodb-org/8.0 multiverse" \
+        > /etc/apt/sources.list.d/mongodb-org-8.0.list \
+    && apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends mongodb-org-server \
+    && mongod --version \
     && rm -rf /var/lib/apt/lists/* \
     && rm -f /etc/nginx/sites-enabled/default
 
